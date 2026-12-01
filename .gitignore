@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Large raw datasets
+data/raw/Land_Cover/
+data/raw/Land_Cover.zip
+
+# Virtual environment
+.venv/
+
+# Large raster datasets
+*.tif
