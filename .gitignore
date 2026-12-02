@@ -228,6 +228,8 @@ data/raw/Land_Cover.zip
 
 # Virtual environment
 .venv/
+*.tif
+data/clean/greenery_progress.csv
 
 # Large raster datasets
 *.tif
