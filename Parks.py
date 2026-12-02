@@ -19,17 +19,8 @@ borough = st.sidebar.selectbox('Borough', ['All'] + sorted(parks['borough'].uniq
 park_type = st.sidebar.selectbox('Park type', ['All'] + sorted(parks['park_type'].unique()))
 size = st.sidebar.selectbox('Park size', ['Any', 'Under 1 acre', '1 to 10 acres', 'Over 10 acres'])
 
-nature = st.sidebar.slider('Extra nature emphasis', 0.0, 1.0, 0.0, 0.1)
-activities = st.sidebar.slider('Extra activities emphasis', 0.0, 1.0, 0.0, 0.1)
-exploration = st.sidebar.slider('Extra exploration emphasis', 0.0, 1.0, 0.0, 0.1)
-
 results = parks.copy()
-results['score'] = (
-    results[profile]
-    + nature * results['Escape Into Nature']
-    + activities * results['Outdoor Activities']
-    + exploration * results['Explore Somewhere New']
-) / (1 + nature + activities + exploration)
+results['score'] = results[profile]
 
 if borough != 'All':
     results = results[results['borough'] == borough]
@@ -65,7 +56,6 @@ else:
                 st.write('**Location:** A street location is not available in this dataset.')
             st.write('**Borough:**', park['borough'])
             st.write('**Type of place:**', park['park_type'])
-            st.caption(f"About {park['park_area_acres']:.2f} acres in the park boundary data.")
 
             # Search by name and location, rather than treating an interior point as an entrance.
             search = park['park_name'] + ', ' + park['borough'] + ', New York City'
@@ -75,9 +65,10 @@ else:
             st.link_button('Find this park on Google Maps', map_url)
 
             if st.checkbox('Show what influenced this match', key=park['park_id']):
-                st.write('Other park properties within 500 meters:', int(park['nearby_park_count']))
-                st.write('Share of the surrounding area covered by other parks:',
-                         str(round(park['surrounding_park_coverage_pct'], 1)) + '%')
+                st.write(f'Park size: about {park['park_area_acres']:.2f} acres')
+                st.write('Other parks within 500 meters:', int(park['nearby_park_count']))
+                st.write('Other parks cover about ' +
+                         str(round(park['surrounding_park_coverage_pct'], 1)) + '% ' + 'of the area within 500 meters')
 
     st.subheader('Explore the recommended destinations')
     fig = px.scatter_map(results, lat='latitude', lon='longitude',
@@ -122,7 +113,7 @@ fig.update_geos(fitbounds='locations', visible=False)
 fig.update_layout(height=550, margin=dict(l=0, r=0, t=0, b=0))
 st.plotly_chart(fig)
 
-st.caption('Darker green means a larger share of the neighborhood is covered by the park properties in this project. Hover over an area to see its name and percentage.')
+st.caption('Darker green means a larger share of the neighborhood is covered by parks. Hover over an area to see its name and percentage.')
 
 
 st.divider()
