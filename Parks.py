@@ -10,7 +10,17 @@ folder = Path(__file__).parent / 'data' / 'processed'
 parks = pd.read_csv(folder / 'park_features.csv')
 neighborhoods = pd.read_csv(folder / 'neighborhood_stats.csv')
 
-st.title('NYC Scenic Spot Explorer')
+
+transport_folder = folder.parent / 'clean'
+transport = pd.read_csv(transport_folder / 'parks_accessibility.csv')
+stations = pd.read_csv(transport_folder / 'subway_stations_clean.csv')
+transport = transport.merge(
+    stations[['station_id', 'routes']], on='station_id', how='left',
+    validate='many_to_one'
+)
+
+
+st.title('NYC Scenic Spots')
 
 profiles = ['Escape Into Nature', 'Relax Outdoors', 'Outdoor Activities',
             'Explore Somewhere New', 'Quick Outdoor Break']
@@ -35,6 +45,14 @@ elif size == 'Over 10 acres':
 
 results = results.sort_values(['score', 'park_id'], ascending=[False, True]).head(10)
 
+# Add transportation details
+results = results.merge(
+    transport[['park_id', 'nearest_station', 'routes', 'walking_time_minutes',
+               'greenery_percentage', 'route_status']],
+    on='park_id', how='left', validate='one_to_one'
+)
+
+
 st.subheader('Your recommendations')
 
 if results.empty:
@@ -57,12 +75,38 @@ else:
             st.write('**Borough:**', park['borough'])
             st.write('**Type of place:**', park['park_type'])
 
-            # Search by name and location, rather than treating an interior point as an entrance.
+            # Search by name and location
             search = park['park_name'] + ', ' + park['borough'] + ', New York City'
             if pd.notna(location):
                 search += ', ' + str(location)
             map_url = 'https://www.google.com/maps/search/?' + urlencode({'api': 1, 'query': search})
             st.link_button('Find this park on Google Maps', map_url)
+
+            st.markdown('#### Getting there')
+            if pd.notna(park['nearest_station']):
+                st.write('**Nearby subway:**', park['nearest_station'])
+                if pd.notna(park['routes']):
+                    st.write('**Train lines:**', park['routes'])
+            else:
+                st.write('Subway information is unavailable for this park.')
+
+            reliable_route = park['route_status'] in ['Successful route', 'Recovered route']
+            minutes = park['walking_time_minutes']
+            if reliable_route and pd.notna(minutes):
+                walk = 'less than 1 minute' if minutes < 1 else f'about {minutes:.0f} minutes'
+                st.write('**Estimated walk from the station:**', walk)
+                
+            else:
+                st.write('**Estimated walk from the station:** A reliable estimate is unavailable.')
+
+            greenery = park['greenery_percentage']
+            if reliable_route and pd.notna(greenery):
+                st.markdown('**Greenery along the walk**')
+                st.write(f'About {greenery:.0f}% of the area around the estimated walking route '
+                         'is covered by trees or grass and shrubs.')
+
+            else:
+                st.caption('Greenery information for the walk is unavailable.')
 
             if st.checkbox('Show what influenced this match', key=park['park_id']):
                 st.write(f'Park size: about {park['park_area_acres']:.2f} acres')
